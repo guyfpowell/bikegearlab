@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BikeGear Lab — Bicycle Gearing Calculator & Visual Comparator</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & THEME VARIABLES (Self-Contained CSS, No External Deps)
+       ========================================================================== */
+    :root {
+      --bg-app: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-input: #ffffff;
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-faint: #94a3b8;
+
+      /* Bike A Palette (Cobalt / Indigo) */
+      --bike-a: #2563eb;
+      --bike-a-light: #dbeafe;
+      --bike-a-dark: #1d4ed8;
+      --bike-a-ring2: #60a5fa;
+      --bike-a-ring3: #93c5fd;
+
+      /* Bike B Palette (Emerald / Teal) */
+      --bike-b: #059669;
+      --bike-b-light: #d1fae5;
+      --bike-b-dark: #047857;
+      --bike-b-ring2: #34d399;
+      --bike-b-ring3: #6ee7b7;
+
+      /* Accents & Status */
+      --warn-bg: #fef3c7;
+      --warn-text: #b45309;
+      --warn-border: #fcd34d;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.14);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0b1120;
+      --bg-surface: #131c31;
+      --bg-subtle: #1a253c;
+      --bg-input: #0f172a;
+      --border-color: #26344e;
+      --border-strong: #374a6d;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+
+      --bike-a: #3b82f6;
+      --bike-a-light: rgba(59, 130, 246, 0.18);
+      --bike-a-dark: #93c5fd;
+      --bike-a-ring2: #60a5fa;
+      --bike-a-ring3: #93c5fd;
+
+      --bike-b: #10b981;
+      --bike-b-light: rgba(16, 185, 129, 0.18);
+      --bike-b-dark: #6ee7b7;
+      --bike-b-ring2: #34d399;
+      --bike-b-ring3: #6ee7b7;
+
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --warn-text: #fbbf24;
+      --warn-border: rgba(245, 158, 11, 0.35);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* ==========================================================================
+       LAYOUT & HEADER
+       ========================================================================== */
+    .app-container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 20px 48px;
+    }
+
+    header.topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--bike-a), var(--bike-b));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button.btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-main);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button.btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-surface);
+      transform: translateY(-1px);
+    }
+
+    button.btn:active {
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       METRIC & CADENCE CONTROL BAR
+       ========================================================================== */
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .metric-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .metric-btn {
+      padding: 8px 14px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      font-family: inherit;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .metric-btn:hover {
+      color: var(--text-main);
+      border-color: var(--border-strong);
+    }
+
+    .metric-btn.active {
+      background: var(--text-main);
+      color: var(--bg-surface);
+      border-color: var(--text-main);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .cadence-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-subtle);
+      padding: 7px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    .cadence-box label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .cadence-box input[type="range"] {
+      width: 110px;
+      accent-color: var(--bike-a);
+      cursor: pointer;
+    }
+
+    .cadence-val {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      min-width: 58px;
+      text-align: right;
+    }
+
+    /* ==========================================================================
+       BIKE CONFIGURATION CARDS (SIDE BY SIDE)
+       ========================================================================== */
+    .bikes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 920px) {
+      .bikes-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bike-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bike-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+    }
+
+    .bike-card.bike-a::before {
+      background: var(--bike-a);
+    }
+
+    .bike-card.bike-b::before {
+      background: var(--bike-b);
+    }
+
+    .bike-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .bike-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .bike-badge {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 9px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .bike-a .bike-badge {
+      background: var(--bike-a-light);
+      color: var(--bike-a-dark);
+    }
+
+    .bike-b .bike-badge {
+      background: var(--bike-b-light);
+      color: var(--bike-b-dark);
+    }
+
+    .bike-name-input {
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--text-main);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 4px 8px;
+      width: 100%;
+      transition: border-color 0.15s;
+    }
+
+    .bike-name-input:hover,
+    .bike-name-input:focus {
+      outline: none;
+      background: var(--bg-input);
+      border-color: var(--border-strong);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 540px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .field-label-row label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .preset-select {
+      font-size: 0.74rem;
+      font-family: inherit;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      cursor: pointer;
+      max-width: 195px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select.main-select {
+      width: 100%;
+      padding: 8px 11px;
+      font-size: 0.88rem;
+      font-family: var(--font-mono);
+      color: var(--text-main);
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    select.main-select {
+      font-family: var(--font-sans);
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select.main-select:focus {
+      outline: none;
+      border-color: var(--bike-a);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .bike-b input[type="text"]:focus,
+    .bike-b input[type="number"]:focus,
+    .bike-b select.main-select:focus {
+      border-color: var(--bike-b);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+    }
+
+    .custom-circ-wrap {
+      display: none;
+      margin-top: 6px;
+    }
+
+    .custom-circ-wrap.visible {
+      display: block;
+    }
+
+    .validation-msg {
+      font-size: 0.75rem;
+      color: #dc2626;
+      min-height: 16px;
+      margin-top: 2px;
+    }
+
+    /* Summary Strip inside Bike Card */
+    .bike-stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .stat-pill {
+      background: var(--bg-subtle);
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+    }
+
+    .stat-pill .stat-k {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .stat-pill .stat-v {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* ==========================================================================
+       SHARED-SCALE VISUAL CHART PANEL
+       ========================================================================== */
+    .visual-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 20px;
+    }
+
+    .visual-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .visual-title h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .visual-title p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .visual-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.8rem;
+    }
+
+    .toggle-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 500;
+      user-select: none;
+    }
+
+    .toggle-check input {
+      accent-color: var(--bike-a);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 8px 12px;
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      margin-bottom: 12px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .svg-container {
+      width: 100%;
+      overflow-x: auto;
+      position: relative;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+    }
+
+    svg#gearChart {
+      display: block;
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+      user-select: none;
+    }
+
+    .gear-node {
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .gear-node:hover circle.main-dot {
+      stroke-width: 3px;
+      filter: brightness(1.08);
+    }
+
+    /* Floating Interactive Tooltip */
+    #chartTooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 999;
+      background: var(--bg-surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 13px;
+      box-shadow: var(--shadow-lg);
+      font-size: 0.8rem;
+      min-width: 205px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    #chartTooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .tt-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .tt-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+    }
+
+    .tt-row span:first-child {
+      font-family: var(--font-sans);
+      color: var(--text-muted);
+    }
+
+    .tt-warn {
+      margin-top: 6px;
+      padding: 4px 7px;
+      border-radius: 4px;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      font-size: 0.73rem;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       COMPARISON INSIGHTS & SIDE-BY-SIDE GEAR TABLES
+       ========================================================================== */
+    .comparison-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .insight-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .insight-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .insight-body {
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+
+    .tables-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 920px) {
+      .tables-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .table-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+    }
+
+    .table-card h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    table.gear-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+    }
+
+    table.gear-table th {
+      text-align: left;
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      padding: 8px 8px;
+      border-bottom: 2px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    table.gear-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    table.gear-table tr:hover td {
+      background: var(--bg-subtle);
+    }
+
+    .badge-step {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.73rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+
+    .badge-cross {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      margin-left: 4px;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--text-main);
+      color: var(--bg-surface);
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 1000;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Navigation & Utility Actions -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8"></circle>
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>BikeGear Lab</h1>
+          <p>Side-by-Side Drivetrain &amp; Shared-Scale Gearing Comparator</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn" id="swapBikesBtn" title="Swap Bike A and Bike B configurations">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+          Swap A ↔ B
+        </button>
+        <button class="btn" id="copySummaryBtn" title="Copy comparison summary to clipboard">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          Copy Comparison
+        </button>
+        <button class="btn" id="themeToggleBtn" title="Toggle Dark/Light Theme">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          Theme
+        </button>
+      </div>
+    </header>
+
+    <!-- Metric Switcher & Cadence Control Bar -->
+    <section class="control-bar" aria-label="Calculation Metrics and Cadence">
+      <div class="metric-tabs" role="tablist" aria-label="Gearing Metric">
+        <button class="metric-btn active" data-metric="gearInches" role="tab" aria-selected="true">Gear Inches</button>
+        <button class="metric-btn" data-metric="development" role="tab" aria-selected="false">Development (m)</button>
+        <button class="metric-btn" data-metric="gainRatio" role="tab" aria-selected="false">Gain Ratio</button>
+        <button class="metric-btn" data-metric="gearRatio" role="tab" aria-selected="false">Gear Ratio</button>
+        <button class="metric-btn" data-metric="speedKmh" role="tab" aria-selected="false">Speed (km/h)</button>
+        <button class="metric-btn" data-metric="speedMph" role="tab" aria-selected="false">Speed (mph)</button>
+      </div>
+
+      <div class="cadence-box">
+        <label for="cadenceSlider">Cadence:</label>
+        <input type="range" id="cadenceSlider" min="50" max="130" step="1" value="90" />
+        <span class="cadence-val" id="cadenceDisplay">90 RPM</span>
+      </div>
+    </section>
+
+    <!-- Side-by-Side Bike Configuration Cards -->
+    <section class="bikes-grid">
+      <!-- BIKE A -->
+      <div class="bike-card bike-a" id="cardBikeA">
+        <div class="bike-header">
+          <div class="bike-title-wrap">
+            <span class="bike-badge">Bike A</span>
+            <input type="text" class="bike-name-input" id="nameA" value="Road 2x (50/34 × 11-32)" aria-label="Bike A Name" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <!-- Front Chainrings -->
+          <div class="field-group">
+            <div class="field-label-row">
+              <label for="ringsA">Front Chainrings (T)</label>
+              <select class="preset-select" id="ringPresetA" aria-label="Bike A Chainring Presets">
+                <option value="">Presets...</option>
+                <option value="53, 39">Standard Double (53/39)</option>
+                <option value="52, 36">Mid-Compact (52/36)</option>
+                <option value="50, 34" selected>Compact (50/34)</option>
+                <option value="48, 35">SRAM AXS (48/35)</option>
+                <option value="46, 30">Gravel 2x (46/30)</option>
+                <option value="43, 30">SRAM Wide (43/30)</option>
+                <option value="42">Gravel 1x (42T)</option>
+                <option value="40">Gravel 1x (40T)</option>
+                <option value="32">MTB 1x (32T)</option>
+                <option value="48, 36, 26">Touring Triple (48/36/26)</option>
+              </select>
+            </div>
+            <input type="text" id="ringsA" value="50, 34" placeholder="e.g. 50, 34" />
+          </div>
+
+          <!-- Crank Length -->
+          <div class="field-group">
+            <div class="field-label-row">
+              <label for="crankA">Crank Length (mm)</label>
+            </div>
+            <input type="number" id="crankA" value="172.5" min="120" max="200" step="2.5" />
+          </div>
+
+          <!-- Rear Cogs -->
+          <div class="field-group full">
+            <div class="field-label-row">
+              <label for="cogsA">Rear Cassette Cogs (T)</label>
+              <select class="preset-select" id="cogPresetA" aria-label="Bike A Cassette Presets">
+                <option value="">Cassette Presets...</option>
+                <option value="11, 12, 13, 14, 15, 17, 19, 21, 23, 25, 28">11-28 (11-speed)</option>
+                <option value="11, 12, 13, 14, 15, 17, 19, 21, 24, 28, 32" selected>11-32 (11-speed)</option>
+                <option value="11, 13, 15, 17, 19, 21, 23, 25, 27, 30, 34">11-34 (11-speed)</option>
+                <option value="11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34">11-34 (12-speed)</option>
+                <option value="10, 11, 12, 13, 14, 15, 17, 19, 21, 24, 28, 33">10-33 (12-speed)</option>
+                <option value="10, 11, 12, 13, 15, 17, 19, 21, 24, 28, 32, 36">10-36 (12-speed)</option>
+                <option value="10, 11, 13, 15, 17, 19, 21, 24, 28, 32, 38, 44">10-44 XPLR (12-speed)</option>
+                <option value="10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 51">10-51 MTB (12-speed)</option>
+              </select>
+            </div>
+            <input type="text" id="cogsA" value="11, 12, 13, 14, 15, 17, 19, 21, 24, 28, 32" placeholder="e.g. 11, 12, 13, 15, 17, 19, 21, 24, 28, 32" />
+          </div>
+
+          <!-- Wheel & Tyre Size -->
+          <div class="field-group full">
+            <div class="field-label-row">
+              <label for="tyreA">Wheel &amp; Tyre Size</label>
+            </div>
+            <select class="main-select" id="tyreA"></select>
+            <div class="custom-circ-wrap" id="customCircWrapA">
+              <input type="number" id="customCircA" value="2136" min="500" max="3000" step="1" placeholder="Circumference in mm (e.g. 2136)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="validation-msg" id="errA"></div>
+
+        <div class="bike-stats-strip" id="statsStripA">
+          <div class="stat-pill"><span class="stat-k">Lowest</span><span class="stat-v" id="statLowA">—</span></div>
+          <div class="stat-pill"><span class="stat-k">Highest</span><span class="stat-v" id="statHighA">—</span></div>
+          <div class="stat-pill"><span class="stat-k">Range</span><span class="stat-v" id="statRangeA">—</span></div>
+          <div class="stat-pill"><span class="stat-k">Avg Step</span><span class="stat-v" id="statStepA">—</span></div>
+        </div>
+      </div>
+
+      <!-- BIKE B -->
+      <div class="bike-card bike-b" id="cardBikeB">
+        <div class="bike-header">
+          <div class="bike-title-wrap">
+            <span class="bike-badge">Bike B</span>
+            <input type="text" class="bike-name-input" id="nameB" value="Gravel 1x (40T × 10-44)" aria-label="Bike B Name" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <!-- Front Chainrings -->
+          <div class="field-group">
+            <div class="field-label-row">
+              <label for="ringsB">Front Chainrings (T)</label>
+              <select class="preset-select" id="ringPresetB" aria-label="Bike B Chainring Presets">
+                <option value="">Presets...</option>
+                <option value="53, 39">Standard Double (53/39)</option>
+                <option value="52, 36">Mid-Compact (52/36)</option>
+                <option value="50, 34">Compact (50/34)</option>
+                <option value="48, 35">SRAM AXS (48/35)</option>
+                <option value="46, 30">Gravel 2x (46/30)</option>
+                <option value="43, 30">SRAM Wide (43/30)</option>
+                <option value="42">Gravel 1x (42T)</option>
+                <option value="40" selected>Gravel 1x (40T)</option>
+                <option value="32">MTB 1x (32T)</option>
+                <option value="48, 36, 26">Touring Triple (48/36/26)</option>
+              </select>
+            </div>
+            <input type="text" id="ringsB" value="40" placeholder="e.g. 46, 30" />
+          </div>
+
+          <!-- Crank Length -->
+          <div class="field-group">
+            <div class="field-label-row">
+              <label for="crankB">Crank Length (mm)</label>
+            </div>
+            <input type="number" id="crankB" value="170" min="120" max="200" step="2.5" />
+          </div>
+
+          <!-- Rear Cogs -->
+          <div class="field-group full">
+            <div class="field-label-row">
+              <label for="cogsB">Rear Cassette Cogs (T)</label>
+              <select class="preset-select" id="cogPresetB" aria-label="Bike B Cassette Presets">
+                <option value="">Cassette Presets...</option>
+                <option value="11, 12, 13, 14, 15, 17, 19, 21, 23, 25, 28">11-28 (11-speed)</option>
+                <option value="11, 12, 13, 14, 15, 17, 19, 21, 24, 28, 32">11-32 (11-speed)</option>
+                <option value="11, 13, 15, 17, 19, 21, 23, 25, 27, 30, 34">11-34 (11-speed)</option>
+                <option value="11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30, 34">11-34 (12-speed)</option>
+                <option value="10, 11, 12, 13, 14, 15, 17, 19, 21, 24, 28, 33">10-33 (12-speed)</option>
+                <option value="10, 11, 12, 13, 15, 17, 19, 21, 24, 28, 32, 36">10-36 (12-speed)</option>
+                <option value="10, 11, 13, 15, 17, 19, 21, 24, 28, 32, 38, 44" selected>10-44 XPLR (12-speed)</option>
+                <option value="10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 51">10-51 MTB (12-speed)</option>
+              </select>
+            </div>
+            <input type="text" id="cogsB" value="10, 11, 13, 15, 17, 19, 21, 24, 28, 32, 38, 44" placeholder="e.g. 10, 11, 13, 15, 17, 19, 21, 24, 28, 32, 38, 44" />
+          </div>
+
+          <!-- Wheel & Tyre Size -->
+          <div class="field-group full">
+            <div class="field-label-row">
+              <label for="tyreB">Wheel &amp; Tyre Size</label>
+            </div>
+            <select class="main-select" id="tyreB"></select>
+            <div class="custom-circ-wrap" id="customCircWrapB">
+              <input type="number" id="customCircB" value="2224" min="500" max="3000" step="1" placeholder="Circumference in mm (e.g. 2224)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="validation-msg" id="errB"></div>
+
+        <div class="bike-stats-strip" id="statsStripB">
+          <div class="stat-pill"><span class="stat-k">Lowest</span><span class="stat-v" id="statLowB">—</span></div>
+          <div class="stat-pill"><span class="stat-k">Highest</span><span class="stat-v" id="statHighB">—</span></div>
+          <div class="stat-pill"><span class="stat-k">Range</span><span class="stat-v" id="statRangeB">—</span></div>
+          <div class="stat-pill"><span class="stat-k">Avg Step</span><span class="stat-v" id="statStepB">—</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shared-Scale Side-by-Side Visual Chart -->
+    <section class="visual-panel" aria-label="Shared-Scale Gearing Visual Comparison">
+      <div class="visual-header">
+        <div class="visual-title">
+          <h2>Shared-Scale Gearing Chart (<span id="chartMetricLabel">Gear Inches</span>)</h2>
+          <p>Both drivetrains plotted on the exact same continuous horizontal scale. Hover any gear dot for details.</p>
+        </div>
+        <div class="visual-controls">
+          <label class="toggle-check">
+            <input type="checkbox" id="toggleLabels" checked />
+            Show Tooth Labels
+          </label>
+          <label class="toggle-check">
+            <input type="checkbox" id="toggleCrossChain" checked />
+            Flag Cross-Chaining
+          </label>
+          <label class="toggle-check">
+            <input type="checkbox" id="toggleStepLines" checked />
+            Connect Ring Steps
+          </label>
+        </div>
+      </div>
+
+      <div class="chart-legend" id="chartLegend"></div>
+
+      <div class="svg-container">
+        <svg id="gearChart" viewBox="0 0 1120 350" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Shared scale gear chart comparing Bike A and Bike B"></svg>
+      </div>
+    </section>
+
+    <!-- Comparative Head-to-Head Insights -->
+    <section class="comparison-summary" id="comparisonInsights" aria-label="Head-to-Head Comparison Summary"></section>
+
+    <!-- Detailed Gear Tables -->
+    <section class="tables-grid">
+      <div class="table-card">
+        <h3>
+          <span id="tableTitleA" style="color: var(--bike-a);">Bike A Gear Breakdown</span>
+          <span id="tableCountA" style="font-size: 0.78rem; color: var(--text-muted); font-weight: 500;"></span>
+        </h3>
+        <table class="gear-table" id="tableA"></table>
+      </div>
+
+      <div class="table-card">
+        <h3>
+          <span id="tableTitleB" style="color: var(--bike-b);">Bike B Gear Breakdown</span>
+          <span id="tableCountB" style="font-size: 0.78rem; color: var(--text-muted); font-weight: 500;"></span>
+        </h3>
+        <table class="gear-table" id="tableB"></table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Tooltip & Toast -->
+  <div id="chartTooltip" role="tooltip"></div>
+  <div id="toast"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * DATA: STANDARD WHEEL & TYRE CIRCUMFERENCES (ETRTO / ISO ACCURATE ROLLOUT)
+     * ============================================================================
+     */
+    const TYRE_OPTIONS = [
+      { id: "700x23", label: "700 × 23c (23-622) — Road Narrow", circMm: 2096 },
+      { id: "700x25", label: "700 × 25c (25-622) — Road Classic", circMm: 2105 },
+      { id: "700x28", label: "700 × 28c (28-622) — Road Modern", circMm: 2136 },
+      { id: "700x30", label: "700 × 30c (30-622) — Endurance Road", circMm: 2146 },
+      { id: "700x32", label: "700 × 32c (32-622) — All-Road", circMm: 2155 },
+      { id: "700x35", label: "700 × 35c (35-622) — Cyclocross / Commuter", circMm: 2168 },
+      { id: "700x38", label: "700 × 38c (40-622) — Gravel Light", circMm: 2180 },
+      { id: "700x40", label: "700 × 40c (40-622) — Gravel Standard", circMm: 2200 },
+      { id: "700x45", label: "700 × 45c (45-622) — Gravel Wide", circMm: 2224 },
+      { id: "700x50", label: "700 × 50c (50-622) — Monster Gravel", circMm: 2255 },
+      { id: "650x47", label: "650b × 47c (47-584) — Road Plus / Gravel", circMm: 2130 },
+      { id: "650x2.1", label: "27.5 × 2.10\" (54-584) — MTB / Gravel", circMm: 2148 },
+      { id: "27.5x2.25", label: "27.5 × 2.25\" (57-584) — MTB Trail", circMm: 2182 },
+      { id: "29x2.1", label: "29 × 2.10\" (54-622) — XC MTB", circMm: 2288 },
+      { id: "29x2.25", label: "29 × 2.25\" (57-622) — MTB Standard", circMm: 2305 },
+      { id: "29x2.4", label: "29 × 2.40\" (60-622) — MTB Trail/Enduro", circMm: 2326 },
+      { id: "26x2.0", label: "26 × 2.00\" (50-559) — Classic MTB / Touring", circMm: 2055 },
+      { id: "20x1.5", label: "20 × 1.50\" (40-406) — Folding / Cargo", circMm: 1520 },
+      { id: "16x1.35", label: "16 × 1.35\" (35-349) — Brompton", circMm: 1330 },
+      { id: "custom", label: "Custom Wheel Circumference (mm)...", circMm: 2136 }
+    ];
+
+    const METRIC_META = {
+      gearInches: {
+        name: "Gear Inches",
+        unit: "\"",
+        decimals: 1,
+        desc: "Equivalent drive-wheel diameter in inches (Wheel Diameter″ × Front / Rear)"
+      },
+      development: {
+        name: "Development",
+        unit: " m",
+        decimals: 2,
+        desc: "Distance traveled per single pedal revolution in meters"
+      },
+      gainRatio: {
+        name: "Gain Ratio",
+        unit: "",
+        decimals: 2,
+        desc: "Sheldon Brown's crank-length-compensated mechanical leverage (Wheel Radius / Crank × Front / Rear)"
+      },
+      gearRatio: {
+        name: "Gear Ratio",
+        unit: "×",
+        decimals: 2,
+        desc: "Pure tooth ratio (Front Teeth ÷ Rear Teeth)"
+      },
+      speedKmh: {
+        name: "Speed (km/h)",
+        unit: " km/h",
+        decimals: 1,
+        desc: "Cruising speed at selected cadence"
+      },
+      speedMph: {
+        name: "Speed (mph)",
+        unit: " mph",
+        decimals: 1,
+        desc: "Cruising speed in miles per hour at selected cadence"
+      }
+    };
+
+    /**
+     * ============================================================================
+     * APPLICATION STATE
+     * ============================================================================
+     */
+    const state = {
+      metric: "gearInches",
+      cadence: 90,
+      showLabels: true,
+      flagCrossChain: true,
+      connectSteps: true,
+      darkMode: false
+    };
+
+    /**
+     * ============================================================================
+     * INITIALIZATION & DOM BINDINGS
+     * ============================================================================
+     */
+    function init() {
+      populateTyreDropdowns();
+
+      // Default tyre selections
+      document.getElementById("tyreA").value = "700x28";
+      document.getElementById("tyreB").value = "700x45";
+
+      // Metric switcher tabs
+      document.querySelectorAll(".metric-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".metric-btn").forEach(b => {
+            b.classList.remove("active");
+            b.setAttribute("aria-selected", "false");
+          });
+          btn.classList.add("active");
+          btn.setAttribute("aria-selected", "true");
+          state.metric = btn.dataset.metric;
+          updateAll();
+        });
+      });
+
+      // Cadence slider
+      const cadenceSlider = document.getElementById("cadenceSlider");
+      cadenceSlider.addEventListener("input", () => {
+        state.cadence = parseInt(cadenceSlider.value, 10);
+        document.getElementById("cadenceDisplay").textContent = `${state.cadence} RPM`;
+        updateAll();
+      });
+
+      // Chart visual toggles
+      document.getElementById("toggleLabels").addEventListener("change", e => {
+        state.showLabels = e.target.checked;
+        updateAll();
+      });
+      document.getElementById("toggleCrossChain").addEventListener("change", e => {
+        state.flagCrossChain = e.target.checked;
+        updateAll();
+      });
+      document.getElementById("toggleStepLines").addEventListener("change", e => {
+        state.connectSteps = e.target.checked;
+        updateAll();
+      });
+
+      // Bind inputs for Bike A and Bike B
+      ["A", "B"].forEach(id => {
+        const inputs = [`name${id}`, `rings${id}`, `cogs${id}`, `crank${id}`, `tyre${id}`, `customCirc${id}`];
+        inputs.forEach(elId => {
+          document.getElementById(elId).addEventListener("input", () => {
+            if (elId === `tyre${id}`) {
+              const isCustom = document.getElementById(`tyre${id}`).value === "custom";
+              document.getElementById(`customCircWrap${id}`).classList.toggle("visible", isCustom);
+            }
+            updateAll();
+          });
+        });
+
+        // Preset dropdown listeners
+        document.getElementById(`ringPreset${id}`).addEventListener("change", e => {
+          if (e.target.value) {
+            document.getElementById(`rings${id}`).value = e.target.value;
+            updateAll();
+          }
+        });
+        document.getElementById(`cogPreset${id}`).addEventListener("change", e => {
+          if (e.target.value) {
+            document.getElementById(`cogs${id}`).value = e.target.value;
+            updateAll();
+          }
+        });
+      });
+
+      // Topbar action buttons
+      document.getElementById("swapBikesBtn").addEventListener("click", swapBikes);
+      document.getElementById("copySummaryBtn").addEventListener("click", copyComparisonSummary);
+      document.getElementById("themeToggleBtn").addEventListener("click", toggleTheme);
+
+      // Initial render
+      updateAll();
+    }
+
+    function populateTyreDropdowns() {
+      ["tyreA", "tyreB"].forEach(selectId => {
+        const select = document.getElementById(selectId);
+        select.innerHTML = TYRE_OPTIONS.map(opt =>
+          `<option value="${opt.id}">${opt.label} (${opt.circMm} mm)</option>`
+        ).join("");
+      });
+    }
+
+    /**
+     * ============================================================================
+     * PARSING & CALCULATION ENGINE
+     * ============================================================================
+     */
+    function parseTeethList(str) {
+      if (!str || typeof str !== "string") return [];
+      const nums = str
+        .split(/[\s,;\/\-]+/)
+        .map(s => parseInt(s.trim(), 10))
+        .filter(n => !isNaN(n) && n >= 8 && n <= 75);
+      // Deduplicate
+      return Array.from(new Set(nums));
+    }
+
+    function getBikeConfig(suffix) {
+      const name = document.getElementById(`name${suffix}`).value.trim() || `Bike ${suffix}`;
+      const rawRings = parseTeethList(document.getElementById(`rings${suffix}`).value);
+      const rawCogs = parseTeethList(document.getElementById(`cogs${suffix}`).value);
+      const crankMm = parseFloat(document.getElementById(`crank${suffix}`).value) || 170;
+      const tyreId = document.getElementById(`tyre${suffix}`).value;
+
+      let circMm = 2136;
+      let tyreLabel = "";
+      if (tyreId === "custom") {
+        circMm = parseFloat(document.getElementById(`customCirc${suffix}`).value) || 2136;
+        tyreLabel = `Custom (${circMm} mm)`;
+      } else {
+        const found = TYRE_OPTIONS.find(t => t.id === tyreId) || TYRE_OPTIONS[2];
+        circMm = found.circMm;
+        tyreLabel = found.label.split("—")[0].trim();
+      }
+
+      // Sort rings descending (big ring first), cogs ascending (small cog first)
+      const rings = [...rawRings].sort((a, b) => b - a);
+      const cogs = [...rawCogs].sort((a, b) => a - b);
+
+      return { suffix, name, rings, cogs, crankMm, circMm, tyreLabel };
+    }
+
+    function computeGearMetrics(ring, cog, circMm, crankMm, cadence) {
+      const ratio = ring / cog;
+      const developmentM = (circMm / 1000) * ratio; // meters per pedal rev
+      const wheelDiameterInches = (circMm / Math.PI) / 25.4;
+      const gearInches = wheelDiameterInches * ratio;
+      const wheelRadiusMm = circMm / (2 * Math.PI);
+      const gainRatio = (wheelRadiusMm / crankMm) * ratio;
+      const speedKmh = developmentM * cadence * 60 / 1000;
+      const speedMph = speedKmh * 0.621371;
+
+      return {
+        gearRatio: ratio,
+        development: developmentM,
+        gearInches,
+        gainRatio,
+        speedKmh,
+        speedMph
+      };
+    }
+
+    function buildDrivetrainData(config) {
+      const errEl = document.getElementById(`err${config.suffix}`);
+      if (config.rings.length === 0 || config.cogs.length === 0) {
+        errEl.textContent = "Please enter valid chainring and cog tooth counts (between 8T and 75T).";
+        return null;
+      }
+      errEl.textContent = "";
+
+      const gears = [];
+      const numRings = config.rings.length;
+      const numCogs = config.cogs.length;
+
+      config.rings.forEach((ring, rIdx) => {
+        config.cogs.forEach((cog, cIdx) => {
+          const metrics = computeGearMetrics(ring, cog, config.circMm, config.crankMm, state.cadence);
+
+          // Cross-chain heuristic for 2x and 3x drivetrains
+          let crossChain = false;
+          if (numRings >= 2 && numCogs >= 8) {
+            if (rIdx === 0 && cIdx >= numCogs - 2) {
+              // Big ring + largest 2 cogs
+              crossChain = true;
+            } else if (rIdx === numRings - 1 && cIdx <= 1) {
+              // Smallest ring + smallest 2 cogs
+              crossChain = true;
+            }
+          }
+
+          gears.push({
+            bike: config.suffix,
+            ring,
+            ringIndex: rIdx,
+            cog,
+            cogIndex: cIdx,
+            combo: `${ring}×${cog}`,
+            crossChain,
+            ...metrics
+          });
+        });
+      });
+
+      // Sort all combinations ascending by gear ratio for global stats
+      const sorted = [...gears].sort((a, b) => a.gearRatio - b.gearRatio);
+      const lowest = sorted[0];
+      const highest = sorted[sorted.length - 1];
+      const rangePct = ((highest.gearRatio / lowest.gearRatio) - 1) * 100;
+
+      // Average percentage step across unique sorted gear ratios
+      let stepSum = 0;
+      let stepCount = 0;
+      for (let i = 1; i < sorted.length; i++) {
+        const pct = ((sorted[i].gearRatio / sorted[i - 1].gearRatio) - 1) * 100;
+        if (pct > 0.2) {
+          stepSum += pct;
+          stepCount++;
+        }
+      }
+      const avgStepPct = stepCount > 0 ? stepSum / stepCount : 0;
+
+      return {
+        config,
+        gears,
+        sorted,
+        lowest,
+        highest,
+        rangePct,
+        avgStepPct
+      };
+    }
+
+    function formatMetricValue(val, metricKey = state.metric) {
+      const meta = METRIC_META[metricKey];
+      return `${val.toFixed(meta.decimals)}${meta.unit}`;
+    }
+
+    /**
+     * ============================================================================
+     * MAIN UPDATE PIPELINE
+     * ============================================================================
+     */
+    function updateAll() {
+      const cfgA = getBikeConfig("A");
+      const cfgB = getBikeConfig("B");
+
+      const dataA = buildDrivetrainData(cfgA);
+      const dataB = buildDrivetrainData(cfgB);
+
+      document.getElementById("chartMetricLabel").textContent = METRIC_META[state.metric].name;
+
+      updateStatsStrip("A", dataA);
+      updateStatsStrip("B", dataB);
+      renderSharedScaleChart(dataA, dataB);
+      renderComparisonInsights(dataA, dataB);
+      renderGearTable("A", dataA);
+      renderGearTable("B", dataB);
+    }
+
+    function updateStatsStrip(suffix, data) {
+      const lowEl = document.getElementById(`statLow${suffix}`);
+      const highEl = document.getElementById(`statHigh${suffix}`);
+      const rangeEl = document.getElementById(`statRange${suffix}`);
+      const stepEl = document.getElementById(`statStep${suffix}`);
+
+      if (!data) {
+        lowEl.textContent = highEl.textContent = rangeEl.textContent = stepEl.textContent = "—";
+        return;
+      }
+
+      lowEl.textContent = formatMetricValue(data.lowest[state.metric]);
+      highEl.textContent = formatMetricValue(data.highest[state.metric]);
+      rangeEl.textContent = `${Math.round(data.rangePct)}%`;
+      stepEl.textContent = `${data.avgStepPct.toFixed(1)}%`;
+    }
+
+    /**
+     * ============================================================================
+     * SHARED-SCALE SVG VISUALIZATION ENGINE
+     * ============================================================================
+     */
+    function renderSharedScaleChart(dataA, dataB) {
+      const svg = document.getElementById("gearChart");
+      const legendEl = document.getElementById("chartLegend");
+      const metric = state.metric;
+      const meta = METRIC_META[metric];
+
+      const allGears = [
+        ...(dataA ? dataA.gears : []),
+        ...(dataB ? dataB.gears : [])
+      ];
+
+      if (allGears.length === 0) {
+        svg.innerHTML = `<text x="560" y="175" text-anchor="middle" fill="var(--text-muted)" font-size="14">Enter valid gearing configurations above to visualize.</text>`;
+        legendEl.innerHTML = "";
+        return;
+      }
+
+      // Compute shared domain min/max with comfortable padding
+      const values = allGears.map(g => g[metric]);
+      const rawMin = Math.min(...values);
+      const rawMax = Math.max(...values);
+      const span = Math.max(rawMax - rawMin, 0.5);
+      const domainMin = Math.max(0, rawMin - span * 0.08);
+      const domainMax = rawMax + span * 0.08;
+
+      // Build track layout dynamically based on chainring counts
+      const ringsA = dataA ? dataA.config.rings : [];
+      const ringsB = dataB ? dataB.config.rings : [];
+
+      const padLeft = 148;
+      const padRight = 36;
+      const padTop = 36;
+      const trackSpacing = 44;
+      const groupGap = 26;
+
+      // Calculate Y positions for each chainring row
+      const tracks = [];
+      let currentY = padTop + 26;
+
+      ringsA.forEach((ring, idx) => {
+        tracks.push({
+          bike: "A",
+          bikeName: dataA.config.name,
+          ring,
+          ringIdx: idx,
+          y: currentY,
+          color: idx === 0 ? "var(--bike-a)" : idx === 1 ? "var(--bike-a-ring2)" : "var(--bike-a-ring3)"
+        });
+        currentY += trackSpacing;
+      });
+
+      if (ringsA.length > 0 && ringsB.length > 0) {
+        currentY += groupGap;
+      }
+
+      ringsB.forEach((ring, idx) => {
+        tracks.push({
+          bike: "B",
+          bikeName: dataB.config.name,
+          ring,
+          ringIdx: idx,
+          y: currentY,
+          color: idx === 0 ? "var(--bike-b)" : idx === 1 ? "var(--bike-b-ring2)" : "var(--bike-b-ring3)"
+        });
+        currentY += trackSpacing;
+      });
+
+      const axisY = currentY + 14;
+      const totalHeight = axisY + 46;
+      const svgWidth = 1120;
+      const plotWidth = svgWidth - padLeft - padRight;
+
+      svg.setAttribute("viewBox", `0 0 ${svgWidth} ${totalHeight}`);
+
+      const scaleX = val => padLeft + ((val - domainMin) / (domainMax - domainMin)) * plotWidth;
+
+      // Generate nice ticks along the shared X axis
+      const ticks = computeNiceTicks(domainMin, domainMax, 10);
+
+      let svgContent = "";
+
+      // 1. Background vertical grid lines & top/bottom axis labels
+      ticks.forEach(t => {
+        const x = scaleX(t).toFixed(1);
+        svgContent += `
+          <line x1="${x}" y1="${padTop}" x2="${x}" y2="${axisY}" stroke="var(--border-color)" stroke-width="1" stroke-dasharray="3,3" />
+          <text x="${x}" y="${axisY + 20}" text-anchor="middle" fill="var(--text-muted)" font-size="11.5" font-family="var(--font-mono)">${t}${meta.unit}</text>
+        `;
+      });
+
+      // 2. Highlight Range Bars for Bike A and Bike B
+      if (dataA) {
+        const x1 = scaleX(dataA.lowest[metric]);
+        const x2 = scaleX(dataA.highest[metric]);
+        const topY = tracks.find(t => t.bike === "A").y - 18;
+        const botY = [...tracks].reverse().find(t => t.bike === "A").y + 18;
+        svgContent += `<rect x="${x1}" y="${topY}" width="${Math.max(4, x2 - x1)}" height="${botY - topY}" rx="8" fill="var(--bike-a)" opacity="0.06" />`;
+      }
+      if (dataB) {
+        const x1 = scaleX(dataB.lowest[metric]);
+        const x2 = scaleX(dataB.highest[metric]);
+        const topY = tracks.find(t => t.bike === "B").y - 18;
+        const botY = [...tracks].reverse().find(t => t.bike === "B").y + 18;
+        svgContent += `<rect x="${x1}" y="${topY}" width="${Math.max(4, x2 - x1)}" height="${botY - topY}" rx="8" fill="var(--bike-b)" opacity="0.06" />`;
+      }
+
+      // 3. Horizontal tracks, step connectors, and gear dots
+      tracks.forEach(track => {
+        const bikeData = track.bike === "A" ? dataA : dataB;
+        const ringGears = bikeData.gears
+          .filter(g => g.ring === track.ring)
+          .sort((a, b) => a[metric] - b[metric]);
+
+        // Left track label
+        svgContent += `
+          <text x="${padLeft - 14}" y="${track.y - 3}" text-anchor="end" fill="var(--text-main)" font-size="12" font-weight="700">
+            Bike ${track.bike} · ${track.ring}T
+          </text>
+          <text x="${padLeft - 14}" y="${track.y + 11}" text-anchor="end" fill="var(--text-muted)" font-size="10">
+            ${track.ringIdx === 0 && bikeData.config.rings.length > 1 ? "Big Ring" : track.ringIdx === bikeData.config.rings.length - 1 && bikeData.config.rings.length > 1 ? "Small Ring" : bikeData.config.rings.length === 1 ? "1x Ring" : "Middle Ring"}
+          </text>
+          <line x1="${padLeft}" y1="${track.y}" x2="${svgWidth - padRight}" y2="${track.y}" stroke="var(--border-color)" stroke-width="1.5" />
+        `;
+
+        // Connecting step line between min and max gear on this ring
+        if (state.connectSteps && ringGears.length > 1) {
+          const minX = scaleX(ringGears[0][metric]);
+          const maxX = scaleX(ringGears[ringGears.length - 1][metric]);
+          svgContent += `<line x1="${minX}" y1="${track.y}" x2="${maxX}" y2="${track.y}" stroke="${track.color}" stroke-width="3.5" opacity="0.45" />`;
+        }
+
+        // Individual Gear Nodes
+        ringGears.forEach((gear, idx) => {
+          const cx = scaleX(gear[metric]);
+          const cy = track.y;
+          const isWarn = state.flagCrossChain && gear.crossChain;
+          const nextGear = ringGears[idx + 1];
+          const stepToNext = nextGear ? (((nextGear.gearRatio / gear.gearRatio) - 1) * 100).toFixed(1) : null;
+
+          // Serialize metadata for tooltip hover
+          const payload = encodeURIComponent(JSON.stringify({
+            bike: track.bike,
+            bikeName: track.bikeName,
+            combo: gear.combo,
+            ring: gear.ring,
+            cog: gear.cog,
+            crossChain: gear.crossChain,
+            stepToNext,
+            gearInches: formatMetricValue(gear.gearInches, "gearInches"),
+            development: formatMetricValue(gear.development, "development"),
+            gainRatio: formatMetricValue(gear.gainRatio, "gainRatio"),
+            gearRatio: formatMetricValue(gear.gearRatio, "gearRatio"),
+            speedKmh: formatMetricValue(gear.speedKmh, "speedKmh"),
+            speedMph: formatMetricValue(gear.speedMph, "speedMph"),
+            cadence: state.cadence
+          }));
+
+          svgContent += `
+            <g class="gear-node" data-gear="${payload}" transform="translate(${cx.toFixed(1)}, ${cy})">
+              ${isWarn ? `<circle r="10.5" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="2.5,2" />` : ""}
+              <circle class="main-dot" r="6.5" fill="${track.color}" stroke="var(--bg-surface)" stroke-width="1.8" />
+              ${state.showLabels ? `
+                <text y="-11" text-anchor="middle" fill="var(--text-main)" font-size="9.5" font-family="var(--font-mono)" font-weight="600">${gear.cog}</text>
+              ` : ""}
+            </g>
+          `;
+        });
+      });
+
+      // 4. Shared Bottom Axis Baseline & Title
+      svgContent += `
+        <line x1="${padLeft}" y1="${axisY}" x2="${svgWidth - padRight}" y2="${axisY}" stroke="var(--border-strong)" stroke-width="1.5" />
+        <text x="${padLeft + plotWidth / 2}" y="${axisY + 38}" text-anchor="middle" fill="var(--text-muted)" font-size="11.5" font-weight="600">
+          ${meta.name} (${meta.desc})
+        </text>
+      `;
+
+      svg.innerHTML = svgContent;
+
+      // Render Legend
+      let legendHtml = "";
+      if (dataA) {
+        legendHtml += `<span class="legend-item"><span class="legend-dot" style="background: var(--bike-a)"></span><strong>Bike A:</strong> ${escapeHtml(dataA.config.name)} (${dataA.config.tyreLabel})</span>`;
+      }
+      if (dataB) {
+        legendHtml += `<span class="legend-item"><span class="legend-dot" style="background: var(--bike-b)"></span><strong>Bike B:</strong> ${escapeHtml(dataB.config.name)} (${dataB.config.tyreLabel})</span>`;
+      }
+      if (state.flagCrossChain) {
+        legendHtml += `<span class="legend-item"><span class="legend-dot" style="border: 2px dashed #f59e0b; background: transparent;"></span>Cross-chain warning (extreme angle)</span>`;
+      }
+      legendEl.innerHTML = legendHtml;
+
+      attachTooltipEvents();
+    }
+
+    function computeNiceTicks(min, max, targetCount) {
+      const range = max - min;
+      const roughStep = range / targetCount;
+      const pow10 = Math.pow(10, Math.floor(Math.log10(roughStep)));
+      const fraction = roughStep / pow10;
+      let niceFraction;
+      if (fraction <= 1) niceFraction = 1;
+      else if (fraction <= 2) niceFraction = 2;
+      else if (fraction <= 2.5) niceFraction = 2.5;
+      else if (fraction <= 5) niceFraction = 5;
+      else niceFraction = 10;
+
+      const step = niceFraction * pow10;
+      const start = Math.ceil(min / step) * step;
+      const ticks = [];
+      const decimals = step < 1 ? (step < 0.1 ? 2 : 1) : 0;
+
+      for (let val = start; val <= max + step * 0.001; val += step) {
+        ticks.push(Number(val.toFixed(decimals)));
+      }
+      return ticks;
+    }
+
+    /**
+     * ============================================================================
+     * TOOLTIP INTERACTIVITY
+     * ============================================================================
+     */
+    function attachTooltipEvents() {
+      const tooltip = document.getElementById("chartTooltip");
+      const nodes = document.querySelectorAll("#gearChart .gear-node");
+
+      nodes.forEach(node => {
+        node.addEventListener("mouseenter", e => {
+          const info = JSON.parse(decodeURIComponent(node.dataset.gear));
+          const badgeColor = info.bike === "A" ? "var(--bike-a)" : "var(--bike-b)";
+
+          tooltip.innerHTML = `
+            <div class="tt-header">
+              <span style="color:${badgeColor}">Bike ${info.bike}: ${info.combo}T</span>
+              <span style="font-family:var(--font-mono)">${info.gearRatio}</span>
+            </div>
+            <div class="tt-row"><span>Gear Inches:</span><strong>${info.gearInches}</strong></div>
+            <div class="tt-row"><span>Development:</span><strong>${info.development}</strong></div>
+            <div class="tt-row"><span>Gain Ratio:</span><strong>${info.gainRatio}</strong></div>
+            <div class="tt-row"><span>Speed @ ${info.cadence} RPM:</span><strong>${info.speedKmh} (${info.speedMph})</strong></div>
+            ${info.stepToNext ? `<div class="tt-row"><span>Step to next gear:</span><strong>+${info.stepToNext}%</strong></div>` : ""}
+            ${info.crossChain ? `<div class="tt-warn">⚠ Extreme chainline (cross-chaining)</div>` : ""}
+          `;
+          tooltip.classList.add("visible");
+          positionTooltip(e);
+        });
+
+        node.addEventListener("mousemove", positionTooltip);
+
+        node.addEventListener("mouseleave", () => {
+          tooltip.classList.remove("visible");
+        });
+      });
+    }
+
+    function positionTooltip(e) {
+      const tooltip = document.getElementById("chartTooltip");
+      const pad = 14;
+      let left = e.clientX + pad;
+      let top = e.clientY + pad;
+
+      const rect = tooltip.getBoundingClientRect();
+      if (left + rect.width > window.innerWidth - 10) {
+        left = e.clientX - rect.width - pad;
+      }
+      if (top + rect.height > window.innerHeight - 10) {
+        top = e.clientY - rect.height - pad;
+      }
+
+      tooltip.style.left = `${Math.max(8, left)}px`;
+      tooltip.style.top = `${Math.max(8, top)}px`;
+    }
+
+    /**
+     * ============================================================================
+     * HEAD-TO-HEAD INSIGHTS & DATA TABLES
+     * ============================================================================
+     */
+    function renderComparisonInsights(dataA, dataB) {
+      const container = document.getElementById("comparisonInsights");
+      if (!dataA || !dataB) {
+        container.innerHTML = "";
+        return;
+      }
+
+      const m = state.metric;
+      const lowDiffPct = ((dataB.lowest[m] / dataA.lowest[m]) - 1) * 100;
+      const highDiffPct = ((dataB.highest[m] / dataA.highest[m]) - 1) * 100;
+
+      const climbingSummary = Math.abs(lowDiffPct) < 0.5
+        ? `Identical easiest climbing gear (${formatMetricValue(dataA.lowest[m])}).`
+        : lowDiffPct < 0
+          ? `<strong>Bike B</strong> has a <strong>${Math.abs(lowDiffPct).toFixed(1)}% easier</strong> climbing gear (${formatMetricValue(dataB.lowest[m])} vs ${formatMetricValue(dataA.lowest[m])}).`
+          : `<strong>Bike A</strong> has a <strong>${Math.abs(lowDiffPct).toFixed(1)}% easier</strong> climbing gear (${formatMetricValue(dataA.lowest[m])} vs ${formatMetricValue(dataB.lowest[m])}).`;
+
+      const topEndSummary = Math.abs(highDiffPct) < 0.5
+        ? `Identical top-end gear (${formatMetricValue(dataA.highest[m])}).`
+        : highDiffPct > 0
+          ? `<strong>Bike B</strong> has a <strong>${Math.abs(highDiffPct).toFixed(1)}% taller</strong> top gear (${formatMetricValue(dataB.highest[m])} vs ${formatMetricValue(dataA.highest[m])}).`
+          : `<strong>Bike A</strong> has a <strong>${Math.abs(highDiffPct).toFixed(1)}% taller</strong> top gear (${formatMetricValue(dataA.highest[m])} vs ${formatMetricValue(dataB.highest[m])}).`;
+
+      const cadenceSummary = dataA.avgStepPct < dataB.avgStepPct
+        ? `<strong>Bike A</strong> offers tighter cadence jumps (<strong>${dataA.avgStepPct.toFixed(1)}%</strong> vs ${dataB.avgStepPct.toFixed(1)}% avg step).`
+        : `<strong>Bike B</strong> offers tighter cadence jumps (<strong>${dataB.avgStepPct.toFixed(1)}%</strong> vs ${dataA.avgStepPct.toFixed(1)}% avg step).`;
+
+      const rangeSummary = `Bike A spans <strong>${Math.round(dataA.rangePct)}%</strong> total range (${dataA.gears.length} combos) vs Bike B's <strong>${Math.round(dataB.rangePct)}%</strong> (${dataB.gears.length} combos).`;
+
+      container.innerHTML = `
+        <div class="insight-card">
+          <div class="insight-title">Climbing / Low End</div>
+          <div class="insight-body">${climbingSummary}</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-title">Top Speed / High End</div>
+          <div class="insight-body">${topEndSummary}</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-title">Cadence Spacing</div>
+          <div class="insight-body">${cadenceSummary}</div>
+        </div>
+        <div class="insight-card">
+          <div class="insight-title">Total Drivetrain Span</div>
+          <div class="insight-body">${rangeSummary}</div>
+        </div>
+      `;
+    }
+
+    function renderGearTable(suffix, data) {
+      const tableEl = document.getElementById(`table${suffix}`);
+      const titleEl = document.getElementById(`tableTitle${suffix}`);
+      const countEl = document.getElementById(`tableCount${suffix}`);
+
+      if (!data) {
+        tableEl.innerHTML = "";
+        countEl.textContent = "";
+        return;
+      }
+
+      titleEl.textContent = `Bike ${suffix}: ${data.config.name}`;
+      countEl.textContent = `${data.gears.length} combinations`;
+
+      // Group by chainring in descending order, cogs descending (easiest to hardest per ring)
+      let rowsHtml = `
+        <thead>
+          <tr>
+            <th>Combo</th>
+            <th>Ratio</th>
+            <th>Gear In.</th>
+            <th>Dev. (m)</th>
+            <th>Gain</th>
+            <th>${state.cadence} RPM</th>
+            <th>Step</th>
+          </tr>
+        </thead>
+        <tbody>
+      `;
+
+      data.config.rings.forEach(ring => {
+        const ringGears = data.gears
+          .filter(g => g.ring === ring)
+          .sort((a, b) => a.gearRatio - b.gearRatio);
+
+        ringGears.forEach((g, idx) => {
+          const prev = ringGears[idx - 1];
+          const stepStr = prev ? `+${(((g.gearRatio / prev.gearRatio) - 1) * 100).toFixed(1)}%` : "—";
+          const warnBadge = (state.flagCrossChain && g.crossChain)
+            ? `<span class="badge-cross" title="Cross-chain combination">Cross</span>`
+            : "";
+
+          rowsHtml += `
+            <tr>
+              <td><strong>${g.ring}×${g.cog}</strong>${warnBadge}</td>
+              <td>${g.gearRatio.toFixed(2)}</td>
+              <td>${g.gearInches.toFixed(1)}"</td>
+              <td>${g.development.toFixed(2)}m</td>
+              <td>${g.gainRatio.toFixed(2)}</td>
+              <td>${g.speedKmh.toFixed(1)} km/h</td>
+              <td><span class="badge-step">${stepStr}</span></td>
+            </tr>
+          `;
+        });
+      });
+
+      rowsHtml += `</tbody>`;
+      tableEl.innerHTML = rowsHtml;
+    }
+
+    /**
+     * ============================================================================
+     * CONVENIENCE ACTIONS (SWAP, COPY, THEME)
+     * ============================================================================
+     */
+    function swapBikes() {
+      const fields = ["name", "rings", "cogs", "crank", "tyre", "customCirc"];
+      fields.forEach(f => {
+        const elA = document.getElementById(`${f}A`);
+        const elB = document.getElementById(`${f}B`);
+        const temp = elA.value;
+        elA.value = elB.value;
+        elB.value = temp;
+      });
+
+      document.getElementById("customCircWrapA").classList.toggle("visible", document.getElementById("tyreA").value === "custom");
+      document.getElementById("customCircWrapB").classList.toggle("visible", document.getElementById("tyreB").value === "custom");
+      document.getElementById("ringPresetA").value = "";
+      document.getElementById("ringPresetB").value = "";
+      document.getElementById("cogPresetA").value = "";
+      document.getElementById("cogPresetB").value = "";
+
+      updateAll();
+      showToast("Swapped Bike A and Bike B setups");
+    }
+
+    function copyComparisonSummary() {
+      const dataA = buildDrivetrainData(getBikeConfig("A"));
+      const dataB = buildDrivetrainData(getBikeConfig("B"));
+      if (!dataA || !dataB) return;
+
+      const text = [
+        `BikeGear Lab Comparison (@ ${state.cadence} RPM)`,
+        `--------------------------------------------------`,
+        `Bike A: ${dataA.config.name} | Tyre: ${dataA.config.tyreLabel} | Crank: ${dataA.config.crankMm}mm`,
+        `  Rings: ${dataA.config.rings.join("/")}T | Cogs: ${dataA.config.cogs.join("-")}T`,
+        `  Lowest: ${dataA.lowest.gearInches.toFixed(1)}" (${dataA.lowest.development.toFixed(2)}m) | Highest: ${dataA.highest.gearInches.toFixed(1)}" (${dataA.highest.development.toFixed(2)}m) | Range: ${Math.round(dataA.rangePct)}%`,
+        ``,
+        `Bike B: ${dataB.config.name} | Tyre: ${dataB.config.tyreLabel} | Crank: ${dataB.config.crankMm}mm`,
+        `  Rings: ${dataB.config.rings.join("/")}T | Cogs: ${dataB.config.cogs.join("-")}T`,
+        `  Lowest: ${dataB.lowest.gearInches.toFixed(1)}" (${dataB.lowest.development.toFixed(2)}m) | Highest: ${dataB.highest.gearInches.toFixed(1)}" (${dataB.highest.development.toFixed(2)}m) | Range: ${Math.round(dataB.rangePct)}%`
+      ].join("\n");
+
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Comparison summary copied to clipboard!");
+      } catch (err) {
+        showToast("Unable to copy summary.");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function toggleTheme() {
+      state.darkMode = !state.darkMode;
+      document.documentElement.setAttribute("data-theme", state.darkMode ? "dark" : "light");
+      updateAll();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove("show"), 2400);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      })[m]);
+    }
+
+    window.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
