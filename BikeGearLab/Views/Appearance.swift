@@ -1,7 +1,45 @@
 import SwiftUI
+import UIKit
 
 extension ComparisonModel.Theme {
-    var colorScheme: ColorScheme { self == .dark ? .dark : .light }
+    var label: String {
+        switch self {
+        case .light: "Light"
+        case .dark: "Dark"
+        case .system: "Default"
+        }
+    }
+
+    fileprivate var interfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .light: .light
+        case .dark: .dark
+        case .system: .unspecified
+        }
+    }
+}
+
+/// Applies the theme to the whole window, so every screen inherits it. SwiftUI's
+/// `preferredColorScheme(nil)` doesn't reliably go back to following the phone.
+struct WindowTheme: UIViewRepresentable {
+    let theme: ComparisonModel.Theme
+
+    func makeUIView(context: Context) -> WindowThemeView { WindowThemeView() }
+
+    func updateUIView(_ view: WindowThemeView, context: Context) {
+        view.style = theme.interfaceStyle
+    }
+}
+
+final class WindowThemeView: UIView {
+    var style = UIUserInterfaceStyle.unspecified {
+        didSet { window?.overrideUserInterfaceStyle = style }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        window?.overrideUserInterfaceStyle = style
+    }
 }
 
 extension BikeSlot {

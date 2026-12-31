@@ -7,26 +7,31 @@ struct GearTableSection: View {
     let drivetrain: Drivetrain?
     let cadence: Int
     let flagsCrossChaining: Bool
+    @Binding var isOpen: Bool
 
     var body: some View {
         Section {
-            if let drivetrain {
-                ScrollView(.horizontal) {
-                    table(drivetrain)
-                        .padding(.vertical, 4)
-                }
-            }
-        } header: {
-            HStack(alignment: .firstTextBaseline) {
-                Text("\(slot.title): \(name)")
-                    .font(.headline)
-                    .foregroundStyle(slot.color)
-                Spacer()
+            DisclosureGroup(isExpanded: $isOpen) {
                 if let drivetrain {
-                    Text("\(drivetrain.gearCount) combinations")
+                    ScrollView(.horizontal) {
+                        table(drivetrain)
+                            .padding(.vertical, 4)
+                    }
+                }
+            } label: {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(slot.title): \(name)")
+                        .font(.headline)
+                        .foregroundStyle(slot.color)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if let drivetrain {
+                        Text("\(drivetrain.gearCount) combinations")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
-            .textCase(nil)
         }
     }
 

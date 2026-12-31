@@ -21,7 +21,7 @@ struct BikeGearLabApp: App {
     var body: some Scene {
         WindowGroup {
             MainView(model: model)
-                .preferredColorScheme(model.theme?.colorScheme)
+                .background(WindowTheme(theme: model.theme))
         }
         .modelContainer(container)
     }

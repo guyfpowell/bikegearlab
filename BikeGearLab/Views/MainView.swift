@@ -1,12 +1,9 @@
 import SwiftUI
-import UIKit
 
 struct MainView: View {
     @Bindable var model: ComparisonModel
 
-    @Environment(\.colorScheme) private var colorScheme
     @FocusState private var focusedField: BikeField?
-    @State private var message: String?
     @State private var showsChart = false
 
     var body: some View {
@@ -16,7 +13,6 @@ struct MainView: View {
 
         NavigationStack {
             Form {
-                actions(comparison)
                 measurement
 
                 Section {
@@ -28,11 +24,11 @@ struct MainView: View {
 
                 BikeSection(
                     slot: .a, setup: $model.bikeA, drivetrain: drivetrainA,
-                    metric: model.metric, theme: model.theme, focusedField: $focusedField
+                    metric: model.metric, isOpen: $model.isBikeAOpen, focusedField: $focusedField
                 )
                 BikeSection(
                     slot: .b, setup: $model.bikeB, drivetrain: drivetrainB,
-                    metric: model.metric, theme: model.theme, focusedField: $focusedField
+                    metric: model.metric, isOpen: $model.isBikeBOpen, focusedField: $focusedField
                 )
 
                 if let comparison {
@@ -41,12 +37,23 @@ struct MainView: View {
 
                 GearTableSection(
                     slot: .a, name: model.bikeA.displayName(in: .a), drivetrain: drivetrainA,
-                    cadence: model.cadence, flagsCrossChaining: model.flagsCrossChaining
+                    cadence: model.cadence, flagsCrossChaining: model.flagsCrossChaining,
+                    isOpen: $model.isTableAOpen
                 )
                 GearTableSection(
                     slot: .b, name: model.bikeB.displayName(in: .b), drivetrain: drivetrainB,
-                    cadence: model.cadence, flagsCrossChaining: model.flagsCrossChaining
+                    cadence: model.cadence, flagsCrossChaining: model.flagsCrossChaining,
+                    isOpen: $model.isTableBOpen
                 )
+
+                Section {
+                    Picker("Theme", selection: $model.theme) {
+                        ForEach(ComparisonModel.Theme.allCases, id: \.self) { theme in
+                            Text(theme.label).tag(theme)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                }
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("BikeGear Lab")
@@ -60,29 +67,6 @@ struct MainView: View {
         }
         .fullScreenCover(isPresented: $showsChart) {
             ChartScreen(model: model)
-                .preferredColorScheme(model.theme?.colorScheme)
-        }
-    }
-
-    private func actions(_ comparison: Comparison?) -> some View {
-        Section {
-            Button("Swap A ↔ B", systemImage: "arrow.up.arrow.down") {
-                model.swapBikes()
-                message = "Swapped Bike A and Bike B setups"
-            }
-            Button("Copy Comparison", systemImage: "doc.on.doc") {
-                UIPasteboard.general.string = comparison?.summaryText(cadence: model.cadence)
-                message = "Comparison summary copied to clipboard!"
-            }
-            .disabled(comparison == nil)
-            Button("Theme", systemImage: "moon") {
-                model.theme = colorScheme == .dark ? .light : .dark
-            }
-        } header: {
-            Text("Side-by-Side Drivetrain & Shared-Scale Gearing Comparator")
-                .textCase(nil)
-        } footer: {
-            TransientMessage(text: $message)
         }
     }
 
@@ -97,6 +81,9 @@ struct MainView: View {
                 }
                 .accessibilityValue("\(model.cadence) RPM")
             }
+        } header: {
+            Text("Side-by-Side Drivetrain & Shared-Scale Gearing Comparator")
+                .textCase(nil)
         }
     }
 

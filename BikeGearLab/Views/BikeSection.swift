@@ -16,7 +16,7 @@ struct BikeSection: View {
     @Binding var setup: BikeSetup
     let drivetrain: Drivetrain?
     let metric: GearMetric
-    let theme: ComparisonModel.Theme?
+    @Binding var isOpen: Bool
     var focusedField: FocusState<BikeField?>.Binding
 
     @Environment(\.modelContext) private var modelContext
@@ -34,15 +34,14 @@ struct BikeSection: View {
         var title: String {
             switch self {
             case .replace: "Replace Saved Bike?"
-            case .listFull: "Saved Bikes Is Full"
-            case .failed: "Bike Not Saved"
+            case .listFull, .failed: "Bike Not Saved"
             }
         }
 
         var message: String {
             switch self {
             case .replace(let setup): "A bike named “\(setup.name)” is already saved. Do you want to replace it?"
-            case .listFull: "You can save up to \(SavedBike.limit) bikes. Delete a saved bike first."
+            case .listFull: "My garage is full. Delete a bike first."
             case .failed: "The bike could not be saved. Please try again."
             }
         }
@@ -50,54 +49,69 @@ struct BikeSection: View {
 
     var body: some View {
         Section {
-            saveButtons
-            field("\(slot.title) Name", text: $setup.name, kind: .name)
-                .font(.headline)
-
-            presetPicker("Front Chainrings (T)", none: "Presets...", presets: TeethPreset.chainrings, teeth: $setup.chainrings)
-            field(
-                "Front Chainrings (T)", prompt: slot == .a ? "e.g. 50, 34" : "e.g. 46, 30",
-                text: $setup.chainrings, kind: .chainrings
-            )
-            .keyboardType(.numbersAndPunctuation)
-
-            LabeledContent("Crank Length (mm)") {
-                field("Crank Length (mm)", text: $setup.crankLength, kind: .crankLength)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-            }
-
-            presetPicker("Rear Cassette Cogs (T)", none: "Cassette Presets...", presets: TeethPreset.cassettes, teeth: $setup.cassette)
-            field(
-                "Rear Cassette Cogs (T)",
-                prompt: slot == .a
-                    ? "e.g. 11, 12, 13, 15, 17, 19, 21, 24, 28, 32"
-                    : "e.g. 10, 11, 13, 15, 17, 19, 21, 24, 28, 32, 38, 44",
-                text: $setup.cassette, kind: .cassette
-            )
-            .keyboardType(.numbersAndPunctuation)
-            .font(.subheadline)
-
-            tyre
-
-            if drivetrain == nil {
-                Text(Drivetrain.invalidTeethMessage)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-            }
-
-            summary
-        } header: {
-            HStack {
-                Text(slot.title)
+            DisclosureGroup(isExpanded: expansion) {
+                field("\(slot.title) Name", text: $setup.name, kind: .name)
                     .font(.headline)
-                    .foregroundStyle(slot.color)
-                Spacer()
-                TransientMessage(text: $message)
+
+                presetPicker("Front Chainrings (T)", none: "Presets...", presets: TeethPreset.chainrings, teeth: $setup.chainrings)
+                field(
+                    "Front Chainrings (T)", prompt: slot == .a ? "e.g. 50, 34" : "e.g. 46, 30",
+                    text: $setup.chainrings, kind: .chainrings
+                )
+                .keyboardType(.numbersAndPunctuation)
+
+                LabeledContent("Crank Length (mm)") {
+                    field("Crank Length (mm)", text: $setup.crankLength, kind: .crankLength)
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                }
+
+                presetPicker("Rear Cassette Cogs (T)", none: "Cassette Presets...", presets: TeethPreset.cassettes, teeth: $setup.cassette)
+                field(
+                    "Rear Cassette Cogs (T)",
+                    prompt: slot == .a
+                        ? "e.g. 11, 12, 13, 15, 17, 19, 21, 24, 28, 32"
+                        : "e.g. 10, 11, 13, 15, 17, 19, 21, 24, 28, 32, 38, 44",
+                    text: $setup.cassette, kind: .cassette
+                )
+                .keyboardType(.numbersAndPunctuation)
+                .font(.subheadline)
+
+                tyre
+
+                if drivetrain == nil {
+                    Text(Drivetrain.invalidTeethMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+
+                summary
+                saveButtons
+            } label: {
+                Text(setup.displayName(in: slot))
+                    .font(.headline)
             }
-            .textCase(nil)
+        } header: {
+            Text(slot.title)
+                .font(.headline)
+                .foregroundStyle(slot.color)
+                .textCase(nil)
         }
         .tint(slot.color)
+    }
+
+    /// Ignores attempts to collapse the card while it shows the invalid teeth error.
+    private var expansion: Binding<Bool> {
+        Binding {
+            isOpen
+        } set: { open in
+            guard open || drivetrain != nil else { return }
+            if !open {
+                focusedField.wrappedValue = nil
+                message = nil
+            }
+            isOpen = open
+        }
     }
 
     // MARK: Fields
@@ -178,7 +192,11 @@ struct BikeSection: View {
         HStack {
             Button("Save", action: save)
                 .disabled(drivetrain == nil)
-            Button("Saved Bikes") { showsSavedBikes = true }
+            Button("My garage") { showsSavedBikes = true }
+            Spacer()
+            TransientMessage(text: $message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
         .buttonStyle(.bordered)
         .alert(saveAlert?.title ?? "", isPresented: $showsSaveAlert, presenting: saveAlert) { alert in
@@ -193,7 +211,6 @@ struct BikeSection: View {
         }
         .sheet(isPresented: $showsSavedBikes) {
             SavedBikesView { setup = $0 }
-                .preferredColorScheme(theme?.colorScheme)
         }
     }
 

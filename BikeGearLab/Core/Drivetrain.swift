@@ -58,7 +58,6 @@ struct Drivetrain: Sendable {
     let slot: BikeSlot
     let name: String
     let tyreLabel: String
-    let crankMm: Double
     let cogs: [Int]
     /// Largest chainring first.
     let rings: [Ring]
@@ -104,7 +103,6 @@ struct Drivetrain: Sendable {
         self.highest = highest
         name = setup.displayName(in: slot)
         tyreLabel = setup.tyreLabel
-        crankMm = setup.crankMm
         rangePercent = Self.stepPercent(from: lowest, to: highest)
         averageStepPercent = steps.isEmpty ? 0 : steps.reduce(0, +) / Double(steps.count)
     }

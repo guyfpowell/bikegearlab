@@ -24,10 +24,10 @@ struct SavedBikesView: View {
             }
             .overlay {
                 if savedBikes.isEmpty {
-                    ContentUnavailableView("No Saved Bikes", systemImage: "bicycle")
+                    ContentUnavailableView("My garage is empty.", systemImage: "bicycle")
                 }
             }
-            .navigationTitle("Saved Bikes")
+            .navigationTitle("My garage")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

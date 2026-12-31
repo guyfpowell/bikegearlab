@@ -61,26 +61,4 @@ struct Comparison {
         "Bike A spans **\(NumberText.wholePercent(a.rangePercent))** total range (\(a.gearCount) combos) "
             + "vs Bike B's **\(NumberText.wholePercent(b.rangePercent))** (\(b.gearCount) combos)."
     }
-
-    /// The text that Copy Comparison puts on the clipboard.
-    func summaryText(cadence: Int) -> String {
-        ([
-            "BikeGear Lab Comparison (@ \(cadence) RPM)",
-            "--------------------------------------------------",
-        ] + summaryLines(a) + [""] + summaryLines(b)).joined(separator: "\n")
-    }
-
-    private func summaryLines(_ bike: Drivetrain) -> [String] {
-        let rings = bike.rings.map { String($0.teeth) }.joined(separator: "/")
-        let cogs = bike.cogs.map(String.init).joined(separator: "-")
-        return [
-            "\(bike.slot.title): \(bike.name) | Tyre: \(bike.tyreLabel) | Crank: \(NumberText.plain(bike.crankMm))mm",
-            "  Rings: \(rings)T | Cogs: \(cogs)T",
-            "  Lowest: \(gearText(bike.lowest)) | Highest: \(gearText(bike.highest)) | Range: \(NumberText.wholePercent(bike.rangePercent))",
-        ]
-    }
-
-    private func gearText(_ gear: Gear) -> String {
-        "\(NumberText.fixed(gear.gearInches, 1))\" (\(NumberText.fixed(gear.development, 2))m)"
-    }
 }

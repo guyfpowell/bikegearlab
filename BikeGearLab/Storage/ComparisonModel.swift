@@ -5,15 +5,21 @@ import Observation
 @MainActor
 @Observable
 final class ComparisonModel {
-    enum Theme: String {
-        case light, dark
+    enum Theme: String, CaseIterable {
+        /// `system` is shown as Default and follows the phone.
+        case light, dark, system
     }
 
     var bikeA: BikeSetup { didSet { store(bikeA, for: .a) } }
     var bikeB: BikeSetup { didSet { store(bikeB, for: .b) } }
 
-    /// Nil until Theme is used, so the app follows the phone.
-    var theme: Theme? { didSet { defaults.set(theme?.rawValue, forKey: Self.themeKey) } }
+    var theme: Theme { didSet { defaults.set(theme.rawValue, forKey: Self.themeKey) } }
+
+    /// Which cards and gear tables are open. Not kept between launches.
+    var isBikeAOpen = false
+    var isBikeBOpen = false
+    var isTableAOpen = false
+    var isTableBOpen = false
 
     var metric = GearMetric.gearInches
     var cadence = 90
@@ -27,15 +33,15 @@ final class ComparisonModel {
     init() {
         bikeA = Self.storedBike(for: .a) ?? .pageDefault(for: .a)
         bikeB = Self.storedBike(for: .b) ?? .pageDefault(for: .b)
-        theme = UserDefaults.standard.string(forKey: Self.themeKey).flatMap(Theme.init)
+        theme = UserDefaults.standard.string(forKey: Self.themeKey).flatMap(Theme.init) ?? .system
+
+        // A bike with invalid teeth starts open, so its error is visible.
+        isBikeAOpen = drivetrainA == nil
+        isBikeBOpen = drivetrainB == nil
     }
 
     var drivetrainA: Drivetrain? { Drivetrain(slot: .a, setup: bikeA, cadence: cadence) }
     var drivetrainB: Drivetrain? { Drivetrain(slot: .b, setup: bikeB, cadence: cadence) }
-
-    func swapBikes() {
-        (bikeA, bikeB) = (bikeB, bikeA)
-    }
 
     private static func key(for slot: BikeSlot) -> String { "currentBike\(slot.rawValue)" }
 
